@@ -18,7 +18,7 @@ import java.time.format.DateTimeFormatter;
 @Service
 public class CameraService {
 
-    @Value("${camera.mode:SIMULATED}")
+    @Value("${camera.mode}")
     private String mode;
 
     private Webcam webcam;
@@ -54,17 +54,14 @@ public class CameraService {
         BufferedImage img = new BufferedImage(640, 480, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
 
-        // Fundal închis
         g.setColor(Color.DARK_GRAY);
         g.fillRect(0, 0, 640, 480);
 
-        // Text cu ora curentă
         g.setColor(Color.GREEN);
         g.setFont(new Font("Monospaced", Font.BOLD, 20));
         String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
         g.drawString("MOD SIMULAT - " + time, 20, 40);
 
-        // Cerc portocaliu care apare la fiecare 10 secunde (simulează mișcarea)
         long seconds = System.currentTimeMillis() / 1000;
         if (seconds % 10 < 3) {
             int x = (int) ((System.currentTimeMillis() / 10) % 500);

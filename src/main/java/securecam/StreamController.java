@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -29,9 +32,8 @@ public class StreamController {
         this.cameraService = cameraService;
     }
 
-    // Generează un link temporar (ex: /api/temp-link?seconds=30)
     @GetMapping("/api/temp-link")
-    public Map<String, String> createTempLink(@RequestParam(defaultValue = "60") int seconds) {
+    public Map<String, String> createTempLink(@RequestParam(defaultValue = "30") int seconds) {
         String token = UUID.randomUUID().toString();
         long expireAt = System.currentTimeMillis() + (seconds * 1000L);
         tempTokens.put(token, expireAt);
@@ -42,7 +44,6 @@ public class StreamController {
         );
     }
 
-    // Trimite stream-ul video MJPEG
     @GetMapping("/stream")
     public void streamVideo(@RequestParam(required = false) String token,
                             Authentication auth,
@@ -52,7 +53,6 @@ public class StreamController {
                 && auth.isAuthenticated()
                 && !(auth instanceof AnonymousAuthenticationToken);
 
-        // Dacă nu e logat cu user/parolă și nici nu are token valid, blocăm accesul
         if (!isLoggedIn && !isTokenValid(token)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acces interzis sau link expirat.");
         }
@@ -62,32 +62,46 @@ public class StreamController {
 
         try {
             while (!Thread.currentThread().isInterrupted()) {
-                // Dacă folosește link temporar, verificăm la fiecare cadru dacă a expirat
                 if (!isLoggedIn && !isTokenValid(token)) {
+                    sendJpegFrame(out, createExpiredImage());
+                    System.out.println("Link-ul temporar a expirat. Stream oprit.");
                     break;
                 }
 
-                BufferedImage frame = cameraService.getFrame();
-                ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                ImageIO.write(frame, "jpg", baos);
-                byte[] imageBytes = baos.toByteArray();
-
-                String header = "--frame\r\n"
-                        + "Content-Type: image/jpeg\r\n"
-                        + "Content-Length: " + imageBytes.length + "\r\n\r\n";
-
-                out.write(header.getBytes(StandardCharsets.UTF_8));
-                out.write(imageBytes);
-                out.write("\r\n".getBytes(StandardCharsets.UTF_8));
-                out.flush();
-
-                Thread.sleep(100); // ~10 cadre pe secundă
+                sendJpegFrame(out, cameraService.getFrame());
+                Thread.sleep(100);
             }
         } catch (IOException ignored) {
-            // Browserul a închis pagina
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private void sendJpegFrame(OutputStream out, BufferedImage image) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(image, "jpg", baos);
+        byte[] imageBytes = baos.toByteArray();
+
+        String header = "--frame\r\n"
+                + "Content-Type: image/jpeg\r\n"
+                + "Content-Length: " + imageBytes.length + "\r\n\r\n";
+
+        out.write(header.getBytes(StandardCharsets.UTF_8));
+        out.write(imageBytes);
+        out.write("\r\n".getBytes(StandardCharsets.UTF_8));
+        out.flush();
+    }
+
+    private BufferedImage createExpiredImage() {
+        BufferedImage img = new BufferedImage(640, 480, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        g.setColor(Color.BLACK);
+        g.fillRect(0, 0, 640, 480);
+        g.setColor(Color.RED);
+        g.setFont(new Font("Monospaced", Font.BOLD, 28));
+        g.drawString("LINK TEMPORAR EXPIRAT", 130, 240);
+        g.dispose();
+        return img;
     }
 
     private boolean isTokenValid(String token) {

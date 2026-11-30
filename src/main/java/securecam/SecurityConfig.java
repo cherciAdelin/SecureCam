@@ -48,7 +48,7 @@ public class SecurityConfig {
             failedAttempts.put(ip, count);
 
             if (count >= 5) {
-                blockedUntil.put(ip, System.currentTimeMillis() + 60_000L); // blocat 60 secunde
+                blockedUntil.put(ip, System.currentTimeMillis() + 60_000L);
             }
         }
     }
@@ -74,7 +74,7 @@ public class SecurityConfig {
                 if (System.currentTimeMillis() < unblockTime) {
                     response.setStatus(429);
                     response.setContentType("text/plain;charset=UTF-8");
-                    response.getWriter().write("Prea multe incercari gresite. IP blocat pentru 60 de secunde.");
+                    response.getWriter().write("Prea multe incercari gresite. Acces blocat pentru 60 de secunde.");
                     return;
                 } else {
                     blockedUntil.remove(ip);

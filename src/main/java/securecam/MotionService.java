@@ -20,7 +20,7 @@ public class MotionService {
     private final CameraService cameraService;
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
-    @Value("${motion.captures-dir:captures}")
+    @Value("${motion.captures-dir}")
     private String capturesDir;
 
     @Value("${motion.webhook-url:}")
@@ -40,7 +40,6 @@ public class MotionService {
 
             if (previousFrame != null && hasMotion(previousFrame, currentFrame)) {
                 long now = System.currentTimeMillis();
-                // Trimitem alertă cel mult o dată la 3 secunde
                 if (now - lastAlertTime > 3_000) {
                     lastAlertTime = now;
                     String fileName = savePhoto(currentFrame);
@@ -60,7 +59,6 @@ public class MotionService {
         int changedPixels = 0;
         int checkedPixels = 0;
 
-        // Verificăm din 4 în 4 pixeli -> de 16x mai rapid
         for (int y = 0; y < height; y += 4) {
             for (int x = 0; x < width; x += 4) {
                 int gray1 = getBrightness(prev.getRGB(x, y));
@@ -73,7 +71,6 @@ public class MotionService {
             }
         }
 
-        // Dacă s-au schimbat peste 1.5% din pixelii verificați, avem mișcare
         return (double) changedPixels / checkedPixels > 0.015;
     }
 
