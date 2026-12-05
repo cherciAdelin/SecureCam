@@ -83,9 +83,7 @@ public class MotionService {
 
     private String savePhoto(BufferedImage image) throws Exception {
         File folder = new File(capturesDir);
-        if (!folder.exists()) {
-            folder.mkdirs();
-        }
+        java.nio.file.Files.createDirectories(java.nio.file.Path.of(capturesDir));
 
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
         String fileName = "miscare_" + timestamp + ".jpg";

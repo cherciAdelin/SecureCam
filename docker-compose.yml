@@ -1,0 +1,9 @@
+services:
+  securecam:
+    build: .
+    ports:
+      - "8443:8443"
+    environment:
+      CAMERA_MODE: SIMULATED
+    volumes:
+      - ./captures:/app/captures
